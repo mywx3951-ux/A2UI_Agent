@@ -51,7 +51,7 @@ export function parseAgentOutput(
   }
 
   const validated: A2uiMessage[] = [];
-
+  // 校验每个消息是否符合 A2UI 协议
   messages.forEach((message, index) => {
     validateMessage(message, index);
     validated.push(message);

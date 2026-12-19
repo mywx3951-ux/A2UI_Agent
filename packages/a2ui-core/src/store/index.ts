@@ -142,6 +142,7 @@ export function init(
         },
       }));
 
+
       // 模型变化后重新组装组件树，读取最新绑定值
       renderTreeFromStore({ getState: get });
     },

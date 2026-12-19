@@ -30,9 +30,9 @@ const DEFAULT_CONTEXT: A2uiRenderContext = {
   id: '',
   surfaceId: '',
   hasMounted: true,
-  markMounted: () => {},
+  markMounted: () => { },
   resolve: () => undefined,
-  updateModel: () => {},
+  updateModel: () => { },
 };
 
 /**
@@ -48,12 +48,14 @@ export function createVNode(
 ): ReactElement {
   const entries = Object.entries(component);
 
+
   if (entries.length !== 1) {
     throw new Error('A2UI 组件必须且只能包含一个组件类型');
   }
 
   const [type, props] = entries[0];
   const componentProps = isPlainObject(props) ? props : {};
+
   const render = renderMap[type];
 
   if (!render) {

@@ -79,22 +79,13 @@ function createOpenAIClient(): { client: OpenAI; model: string } {
 }
 
 /** 生成 A2UI 协议文本；有图片时走多模态消息 */
+//并接受llm返回的jsonl格式的a2ui协议
+//输出在196行
 export async function generateA2uiText(
   input: string,
   images: string[] = [],
   context: A2uiConversationContext = {},
 ): Promise<GenerateTextResult> {
-  // [暂时停用] Mock 模式：现在统一调用真实模型
-  // if (getAgentMode() === 'mock') {
-  //   const mock = readMockProtocol();
-  //
-  //   return {
-  //     text: mock.text,
-  //     model: 'mock',
-  //     durationMs: 0,
-  //     mockFile: mock.file,
-  //   };
-  // }
 
   const { client, model } = createOpenAIClient();
   const startedAt = Date.now();
@@ -176,6 +167,7 @@ export async function generateA2uiText(
 
       // 输出不是合法 A2UI 协议时，让模型修正一次
       try {
+        //在把模型输出推给前端之前，先检查它是不是合法的 A2UI 协议。
         parseAgentOutput(content, {
           partial: Boolean(context.currentProtocol),
         });

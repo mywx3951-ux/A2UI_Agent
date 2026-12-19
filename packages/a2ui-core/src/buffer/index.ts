@@ -65,7 +65,6 @@ export class JsonlBuffer {
       if (index >= this.buffer.length) break;
 
       const char = this.buffer[index];
-
       if (this.mode === 'unknown') {
         if (char === '{') {
           this.mode = 'object';
@@ -98,7 +97,6 @@ export class JsonlBuffer {
       }
 
       const end = findJsonEnd(this.buffer, index);
-
       if (end === -1) break;
 
       lines.push(...this.parseValue(index, end));
@@ -126,6 +124,7 @@ export class JsonlBuffer {
 /**
  * 把完整 JSON 对象规范化为 JSONL 行。
  * surfaceUpdate 包含多个 component 时，拆成多条独立消息。
+ * 主要目的是 让流式渲染更早开始
  */
 function normalizeMessage(value: unknown): string[] {
   if (!isPlainObject(value)) {
@@ -165,13 +164,12 @@ function normalizeMessage(value: unknown): string[] {
  */
 function findJsonEnd(text: string, start: number): number {
   const open = text[start];
-  const close = open === '{' ? '}' : ']';
-
+  const close = open === '{' ? '}' : ']'
   let depth = 0;
   let inString = false;
   let escaped = false;
 
-  for (let index = start; index < text.length; index += 1) {
+  for (let index = start; index < text.length; index++) {
     const char = text[index];
 
     if (inString) {
@@ -191,12 +189,12 @@ function findJsonEnd(text: string, start: number): number {
     }
 
     if (char === open) {
-      depth += 1;
+      depth++;
       continue;
     }
 
     if (char === close) {
-      depth -= 1;
+      depth--;
 
       if (depth === 0) {
         return index;

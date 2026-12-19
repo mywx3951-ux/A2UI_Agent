@@ -121,10 +121,14 @@ export async function streamAgent(
     }),
   });
 
+
+  // debugger
   if (!response.ok || !response.body) {
     throw new Error(await readErrorMessage(response));
   }
-
+  // 注意：这行会等到流结束才返回，会破坏流式效果，只用于观察
+  // const raw = await response.clone().text();
+  // console.log(raw.slice(0, 500));
   let protocol = '';
   let message = '';
   let runError: string | null = null;
@@ -135,8 +139,11 @@ export async function streamAgent(
     // 通道一：A2UI 协议文本，交给 Buffer 解析渲染
     const chunk = extractProtocolChunk(event);
 
+
     if (chunk !== null) {
+      //留备份，方便调试
       protocol += chunk;
+      // 这段代码是为了立刻转发，这才是渲染的起点
       options.onChunk?.(chunk);
     }
 
@@ -287,8 +294,8 @@ async function readSseFrames(
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let pending = '';
-
   while (true) {
+
     const { value, done } = await reader.read();
 
     if (done) break;
@@ -299,10 +306,15 @@ async function readSseFrames(
 
     while (boundary !== -1) {
       const frame = pending.slice(0, boundary);
+
       pending = pending.slice(boundary + 2);
+
+
       boundary = pending.indexOf('\n\n');
 
+
       const event = parseFrame(frame);
+
 
       if (event) onEvent(event);
     }
@@ -340,13 +352,10 @@ function extractAssistantMessage(event: AgentEvent): string | null {
   if (event.type === 'MESSAGES_SNAPSHOT' && Array.isArray(event.messages)) {
     return lastAssistantContent(event.messages);
   }
-
   if (typeof event.message === 'object' && event.message !== null) {
     const { role, content } = event.message;
-
     return role === 'assistant' && typeof content === 'string' ? content : null;
   }
-
   return null;
 }
 

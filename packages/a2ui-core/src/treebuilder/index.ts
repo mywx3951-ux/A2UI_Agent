@@ -65,7 +65,6 @@ export function treeBuild(
 ): A2uiTreeNode {
   const rootNode = hydrateNodeMap[surface.rootNode.id] ?? surface.rootNode;
   const tree = buildTreeNode(rootNode, hydrateNodeMap, options);
-
   renderTree?.(tree);
 
   return tree;
@@ -129,18 +128,18 @@ function buildTreeNode(
   const children = template
     ? buildTemplateChildren(id, template, hydrateNodeMap, options)
     : getChildIds(component)
-        .map((childId) => hydrateNodeMap[childId])
-        .filter((child): child is HydrateNode => child !== undefined)
-        .map((child) =>
-          buildTreeNode(
-            child,
-            hydrateNodeMap,
-            options,
-            id,
-            scope,
-            scope ? `${child.id}#${scope.itemKey}` : undefined,
-          ),
-        );
+      .map((childId) => hydrateNodeMap[childId])
+      .filter((child): child is HydrateNode => child !== undefined)
+      .map((child) =>
+        buildTreeNode(
+          child,
+          hydrateNodeMap,
+          options,
+          id,
+          scope,
+          scope ? `${child.id}#${scope.itemKey}` : undefined,
+        ),
+      );
 
   const childVnodes = children.map((child) =>
     cloneElement(child.vnode, { key: child.id }),
@@ -262,7 +261,7 @@ function createScopedContext(
     id,
     surfaceId: node.surfaceId,
     hasMounted: true,
-    markMounted: () => {},
+    markMounted: () => { },
     resolve,
     updateModel,
   };

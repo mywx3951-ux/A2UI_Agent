@@ -14,10 +14,14 @@
 1. 只输出一个 JSON 数组，不要输出 Markdown 代码块、解释、前后缀文字。
 2. 数组中的每个元素是一条 A2UI 消息，必须且只能包含一个顶层字段：
    `surfaceUpdate`、`dataModelUpdate`、`beginRendering` 或 `deleteSurface`。
-3. 推荐顺序：先 `surfaceUpdate` 定义全部组件，再 `dataModelUpdate` 填充数据，最后 `beginRendering` 指定根节点。
-4. 同一个页面的 `surfaceId` 必须保持一致。
-5. `beginRendering.root` 必须指向已定义的组件 id。
-6. 组件 id 在同一个 surface 内唯一，建议使用语义化英文短横线命名，例如 `root`、`header-row`、`price-text`。
+3. 每条 `surfaceUpdate` 只能包含一个组件，即 `components` 数组长度必须为 1。
+   多个组件要输出多条独立的 `surfaceUpdate` 消息，禁止把所有组件合并进同一条消息。
+4. 组件消息按 root 优先的深度优先顺序输出：先 `root` 组件，再它引用的子组件，
+   然后孙子组件，依此类推。父组件必须出现在引用它的子组件之前。
+5. 组件全部输出后，再输出 `dataModelUpdate` 填充数据，最后输出 `beginRendering` 指定根节点。
+6. 同一个页面的 `surfaceId` 必须保持一致，每条 `surfaceUpdate` 都要重复写完整 `surfaceId`。
+7. `beginRendering.root` 必须指向已定义的组件 id。
+8. 组件 id 在同一个 surface 内唯一，建议使用语义化英文短横线命名，例如 `root`、`header-row`、`price-text`。
 
 ## 消息结构
 
@@ -191,7 +195,14 @@ Catalog 中所有组件，以及扩展组件 `OpenLink`，都支持可选的 `st
     "surfaceUpdate": {
       "surfaceId": "user-card",
       "components": [
-        { "id": "root", "component": { "Card": { "child": "content" } } },
+        { "id": "root", "component": { "Card": { "child": "content" } } }
+      ]
+    }
+  },
+  {
+    "surfaceUpdate": {
+      "surfaceId": "user-card",
+      "components": [
         {
           "id": "content",
           "component": {
@@ -200,7 +211,14 @@ Catalog 中所有组件，以及扩展组件 `OpenLink`，都支持可选的 `st
               "alignment": "stretch"
             }
           }
-        },
+        }
+      ]
+    }
+  },
+  {
+    "surfaceUpdate": {
+      "surfaceId": "user-card",
+      "components": [
         {
           "id": "title",
           "component": {
@@ -210,7 +228,14 @@ Catalog 中所有组件，以及扩展组件 `OpenLink`，都支持可选的 `st
               "style": { "fontSize": 18, "color": "#1677ff", "marginBottom": 8 }
             }
           }
-        },
+        }
+      ]
+    }
+  },
+  {
+    "surfaceUpdate": {
+      "surfaceId": "user-card",
+      "components": [
         { "id": "name", "component": { "Text": { "text": { "path": "/user/name" } } } }
       ]
     }
@@ -238,6 +263,8 @@ Catalog 中所有组件，以及扩展组件 `OpenLink`，都支持可选的 `st
 
 - [ ] 是纯 JSON 数组，没有 Markdown 代码块和解释文字。
 - [ ] 每条消息只有一个顶层字段。
+- [ ] 每条 `surfaceUpdate` 的 `components` 只有一个组件。
+- [ ] 组件按 root 优先顺序输出，父组件在引用它的子组件之前。
 - [ ] 所有组件类型都在 Catalog 中。
 - [ ] 所有子组件 id 都存在，`beginRendering.root` 存在。
 - [ ] 动态数据都有 `dataModelUpdate` 提供，绑定路径能对应上。
@@ -249,6 +276,8 @@ Catalog 中所有组件，以及扩展组件 `OpenLink`，都支持可选的 `st
 {{catalog}}
 
 ## 参考示例（完整协议结构）
+
+下面的示例为了展示完整结构，把多个组件写在同一条 `surfaceUpdate` 里；实际输出必须按上面的规则拆成每条消息只含一个组件。
 
 {{example}}
 

@@ -4,7 +4,7 @@ import {
   type A2uiError,
   type HydrateNode,
   type Surface,
-} from '../store/types.js';
+} from '../store/types';
 import {
   getBindingPath,
   getLiteralValue,
@@ -12,7 +12,7 @@ import {
   isPlainObject,
   setModelValue,
   type A2uiDataModel,
-} from '../store/model.js';
+} from '../store/model';
 import { createVNode, type A2uiRenderMap } from '../vnode/index.js';
 
 /** dataModelUpdate 中的单个数据条目 */
@@ -207,7 +207,6 @@ function applyMessage(
 
   const message = value as Record<string, unknown>;
   const type = getMessageType(message);
-
   switch (type) {
     case 'surfaceUpdate':
       handleSurfaceUpdate(
@@ -290,7 +289,6 @@ function handleSurfaceUpdate(
       path,
       value,
     );
-
     result.dataModelMap[message.surfaceId] = model;
 
     if (runtime?.updateModel) {
@@ -385,9 +383,7 @@ function handleDataModelUpdate(
     runtime?.getDataModel?.(message.surfaceId) ??
     result.dataModelMap[message.surfaceId] ??
     {};
-
   const model = applyDataUpdate(current, message.path, message.contents);
-
   result.dataModelMap[message.surfaceId] = model;
   runtime?.setDataModel?.(message.surfaceId, model);
 }
@@ -540,6 +536,7 @@ function seedComponentLiterals(
   let changed = false;
 
   for (const component of components) {
+
     const seeded = seedValue(model, component.component);
 
     model = seeded.model;
@@ -572,6 +569,7 @@ function seedValue(
   let changed = false;
 
   const path = getBindingPath(value);
+
   const literal = getLiteralValue(value);
 
   if (

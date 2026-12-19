@@ -429,7 +429,6 @@ export default function App() {
 
     const consume = (lines: string[]) => {
       if (lines.length === 0) return;
-
       for (const line of lines) {
         parser.parseLine(line);
         mergeProtocolMessage(protocolRef.current, JSON.parse(line));
@@ -458,7 +457,9 @@ export default function App() {
         onChunk: (chunk) => {
           chars += chunk.length;
           setStreamedChars(chars);
-          consume(buffer.append(chunk));
+          let result = buffer.append(chunk);
+          consume(result);
+
         },
         onTextDelta: (delta) => {
           hasServerText = true;
@@ -493,9 +494,8 @@ export default function App() {
       }
       setFeedback({
         type: 'success',
-        text: `AG-UI 流式${
-          isUpdate ? '更新' : '返回'
-        }完成：${count} 条${isUpdate ? '变更' : '协议消息'} / ${chars} 字符`,
+        text: `AG-UI 流式${isUpdate ? '更新' : '返回'
+          }完成：${count} 条${isUpdate ? '变更' : '协议消息'} / ${chars} 字符`,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : '未知错误';

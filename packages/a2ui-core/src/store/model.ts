@@ -38,7 +38,9 @@ export function setModelValue(
   path: string,
   value: unknown,
 ): A2uiDataModel {
+  //将我们的地址转换为数组
   const segments = path.split('/').filter(Boolean);
+
 
   if (segments.length === 0) {
     return isPlainObject(value) ? value : model;

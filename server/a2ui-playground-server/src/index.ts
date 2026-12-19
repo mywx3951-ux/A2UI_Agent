@@ -12,7 +12,7 @@ import {
   // [暂时停用] HTML 生成接口，当前主流程只使用 A2UI JSON
   // streamHtmlWithModel,
 } from './agent';
-import { AgentConfigError, parseAgentOutput } from './a2ui';
+import { AgentConfigError, parseAgentOutput, type A2uiMessage } from './a2ui';
 import {
   A2UI_CHUNK_EVENT,
   toSseEvent,
@@ -54,6 +54,33 @@ async function readJsonBody(
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** 把含多个组件的 surfaceUpdate 拆成每条只含一个组件，顺序保持不变 */
+function splitComponents(messages: A2uiMessage[]): A2uiMessage[] {
+  const result: A2uiMessage[] = [];
+
+  for (const message of messages) {
+    const update = message.surfaceUpdate;
+
+    if (!isPlainObject(update) || !Array.isArray(update.components)) {
+      result.push(message);
+      continue;
+    }
+
+    if (update.components.length <= 1) {
+      result.push(message);
+      continue;
+    }
+
+    for (const component of update.components) {
+      result.push({
+        surfaceUpdate: { ...update, components: [component] },
+      });
+    }
+  }
+
+  return result;
 }
 
 /** 兼容 { input } 与 AG-UI 的 { messages: [...] } 两种输入 */
@@ -333,6 +360,28 @@ router.post('/api/chat/stream', async (ctx) => {
   })();
 });
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /** AG-UI SSE 流式接口：把 A2UI 协议文本作为 assistant 文本分块推送 */
 router.post('/api/agent', async (ctx) => {
   let body: Record<string, unknown>;
@@ -397,18 +446,19 @@ router.post('/api/agent', async (ctx) => {
         stepName: 'generate_a2ui',
         timestamp: Date.now(),
       });
-
+      //得到的jsonl格式的a2ui协议
+      //agent.ts的generateA2uiText函数会返回一个包含协议的字符串
       const result = await generateA2uiText(input, images, {
         currentProtocol,
         history,
         targetComponentIds,
       });
-
       // 先校验协议，避免把非法内容推给前端；再转成 JSONL 逐行推送
       const messages = parseAgentOutput(result.text, {
         partial: Boolean(currentProtocol),
       });
-      const jsonl = messages
+      //转化成jsonl格式之后切片给前端
+      const jsonl = splitComponents(messages)
         .map((message) => JSON.stringify(message))
         .join('\n');
 
@@ -450,7 +500,7 @@ router.post('/api/agent', async (ctx) => {
           value: jsonl.slice(index, index + chunkSize),
           timestamp: Date.now(),
         });
-
+        //做了一个延时
         if (index + chunkSize < jsonl.length) {
           await delay(intervalMs);
         }
@@ -462,9 +512,8 @@ router.post('/api/agent', async (ctx) => {
       const summary =
         messages.length === 0
           ? 'agent完成：未检测到需要变更的界面内容'
-          : `agent完成：${
-              currentProtocol ? '已更新界面' : '已生成界面'
-            }${surfaceId ? ` ${surfaceId}` : ''}，共 ${messages.length} 条协议消息`;
+          : `agent完成：${currentProtocol ? '已更新界面' : '已生成界面'
+          }${surfaceId ? ` ${surfaceId}` : ''}，共 ${messages.length} 条协议消息`;
 
       send({
         type: 'TEXT_MESSAGE_CONTENT',
@@ -490,101 +539,6 @@ router.post('/api/agent', async (ctx) => {
     }
   })();
 });
-
-/*
- * [暂时停用] 流式 HTML 生成接口。
- * 当前前端主流程只消费 A2UI JSON，HTML + CSS 模式保留代码供后续实验，
- * 需要时取消注释并把 streamHtmlWithModel 重新加入顶部 import 即可。
-router.post('/api/html/stream', async (ctx) => {
-  let body: Record<string, unknown>;
-
-  try {
-    body = await readJsonBody(ctx.req);
-  } catch {
-    ctx.status = 400;
-    ctx.body = { error: { message: '请求体必须是合法的 JSON 对象' } };
-    return;
-  }
-
-  const input = readInput(body);
-
-  if (!input) {
-    ctx.status = 400;
-    ctx.body = { error: { message: 'input 或最后一条 user message 不能为空' } };
-    return;
-  }
-
-  const images = readImages(body);
-  const threadId = randomUUID();
-  const runId = randomUUID();
-  const messageId = randomUUID();
-  const stream = new PassThrough();
-  let closed = false;
-
-  ctx.status = 200;
-  ctx.set({
-    'Content-Type': 'text/event-stream; charset=utf-8',
-    'Cache-Control': 'no-cache, no-transform',
-    Connection: 'keep-alive',
-    'X-Accel-Buffering': 'no',
-  });
-  ctx.body = stream;
-
-  ctx.res.on('close', () => {
-    closed = true;
-  });
-
-  const send = (event: AguiEvent) => {
-    if (!closed) stream.write(toSseEvent(event));
-  };
-
-  void (async () => {
-    try {
-      send({ type: 'RUN_STARTED', threadId, runId, timestamp: Date.now() });
-      send({
-        type: 'STEP_STARTED',
-        stepName: 'generate_html',
-        timestamp: Date.now(),
-      });
-      send({
-        type: 'TEXT_MESSAGE_START',
-        messageId,
-        role: 'assistant',
-        timestamp: Date.now(),
-      });
-
-      for await (const delta of streamHtmlWithModel(input, images)) {
-        if (closed) return;
-
-        send({
-          type: 'TEXT_MESSAGE_CONTENT',
-          messageId,
-          delta,
-          timestamp: Date.now(),
-        });
-      }
-
-      if (closed) return;
-
-      send({ type: 'TEXT_MESSAGE_END', messageId, timestamp: Date.now() });
-      send({
-        type: 'STEP_FINISHED',
-        stepName: 'generate_html',
-        timestamp: Date.now(),
-      });
-      send({ type: 'RUN_FINISHED', threadId, runId, timestamp: Date.now() });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误';
-
-      send({ type: 'RUN_ERROR', message, timestamp: Date.now() });
-      console.error('[a2ui-server] /api/html/stream failed:', error);
-    } finally {
-      stream.end();
-    }
-  })();
-});
-*/
-
 app.use(cors());
 app.use(router.routes()).use(router.allowedMethods());
 
