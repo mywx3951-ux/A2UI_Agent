@@ -5,7 +5,7 @@ import {
   useSyncExternalStore,
   type MouseEvent,
 } from 'react';
-import { Button, Empty, Input, Switch, Tag, Typography } from 'antd';
+import { Button, Empty, Input, Switch, Tag } from 'antd';
 import {
   createParser,
   init,
@@ -134,7 +134,7 @@ function mergeProtocolMessage(
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
-  text: '你好，我是 A2UI Agent。在左侧描述你想要的页面，服务端会返回 A2UI JSON，右侧实时渲染并展示协议代码。',
+  text: '你好，我是 A2UI Agent。在左侧描述你想要的页面，服务端会返回 A2UI 协议，右侧实时渲染；协议代码默认收起，点击底部「查看协议」即可查看。',
   status: 'done',
 };
 
@@ -156,7 +156,7 @@ export default function App() {
   const [selectedComponentIds, setSelectedComponentIds] = useState<string[]>(
     [],
   );
-  const [showJson, setShowJson] = useState(true);
+  const [showJson, setShowJson] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -457,9 +457,7 @@ export default function App() {
         onChunk: (chunk) => {
           chars += chunk.length;
           setStreamedChars(chars);
-          let result = buffer.append(chunk);
-          consume(result);
-
+          consume(buffer.append(chunk));
         },
         onTextDelta: (delta) => {
           hasServerText = true;
@@ -540,42 +538,22 @@ export default function App() {
   const activeSurface = Object.values(state.surfaceMap)[0];
 
   return (
-    <main
-      style={{
-        display: 'flex',
-        height: '100vh',
-        overflow: 'hidden',
-        background: '#f5f5f5',
-      }}
-    >
-      {/* 左侧：对话区，占页面 30% */}
-      <aside
-        style={{
-          width: '30%',
-          minWidth: 320,
-          display: 'flex',
-          flexDirection: 'column',
-          background: '#fff',
-          borderRight: '1px solid #f0f0f0',
-        }}
-      >
-        <div style={{ padding: '18px 20px', borderBottom: '1px solid #f0f0f0' }}>
-          <Typography.Title level={4} style={{ margin: 0 }}>
-            A2UI Agent
-          </Typography.Title>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {chatOnly
-              ? '仅测试模型对话能力，不生成 UI'
-              : '输入需求，服务端返回 A2UI JSON 并实时渲染'}
-          </Typography.Text>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              marginTop: 10,
-            }}
-          >
+    <main className="a2ui-app">
+      {/* 左侧：对话区 */}
+      <aside className="a2ui-card a2ui-sidebar">
+        <div className="a2ui-sidebar-head">
+          <div className="a2ui-brand">
+            <div className="a2ui-logo">A2</div>
+            <div>
+              <h1>A2UI Agent</h1>
+              <p>
+                {chatOnly
+                  ? '仅测试模型对话能力，不生成 UI'
+                  : '输入需求，服务端返回 A2UI 协议并实时渲染'}
+              </p>
+            </div>
+          </div>
+          <div className="a2ui-switch-row">
             <Switch
               size="small"
               checked={chatOnly}
@@ -586,43 +564,20 @@ export default function App() {
               }}
               disabled={isStreaming}
             />
-            <Typography.Text style={{ fontSize: 12 }}>
-              仅测试模型对话
-            </Typography.Text>
+            <span>仅测试模型对话</span>
           </div>
         </div>
 
-        <div
-          ref={listRef}
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: 16,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
-            background: '#fafafa',
-          }}
-        >
+        <div ref={listRef} className="a2ui-chat-list">
           {messages.map((message) => (
             <ChatBubble key={message.id} message={message} />
           ))}
         </div>
 
-        <div style={{ padding: 12, borderTop: '1px solid #f0f0f0' }}>
+        <div className="a2ui-composer">
           {selectedComponentIds.length > 0 && !chatOnly ? (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                marginBottom: 8,
-                flexWrap: 'wrap',
-              }}
-            >
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                目标组件：
-              </Typography.Text>
+            <div className="a2ui-selected-row">
+              <span>目标组件：</span>
               {selectedComponentIds.map((id) => (
                 <Tag
                   key={id}
@@ -645,57 +600,20 @@ export default function App() {
               >
                 清空
               </Button>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                下一条消息将针对这些组件
-              </Typography.Text>
+              <span>下一条消息将针对这些组件</span>
             </div>
           ) : null}
 
           {images.length > 0 ? (
-            <div
-              style={{
-                display: 'flex',
-                gap: 8,
-                marginBottom: 8,
-                flexWrap: 'wrap',
-              }}
-            >
+            <div className="a2ui-attach-row">
               {images.map((src, index) => (
-                <div
-                  key={`${index}-${src.slice(0, 24)}`}
-                  style={{ position: 'relative' }}
-                >
-                  <img
-                    src={src}
-                    alt={`附件 ${index + 1}`}
-                    style={{
-                      width: 56,
-                      height: 56,
-                      objectFit: 'cover',
-                      borderRadius: 6,
-                      border: '1px solid #f0f0f0',
-                      display: 'block',
-                    }}
-                  />
+                <div key={`${index}-${src.slice(0, 24)}`} className="a2ui-attach">
+                  <img src={src} alt={`附件 ${index + 1}`} />
                   <button
                     type="button"
                     aria-label="移除图片"
+                    className="a2ui-attach-remove"
                     onClick={() => removeImage(index)}
-                    style={{
-                      position: 'absolute',
-                      top: -6,
-                      right: -6,
-                      width: 18,
-                      height: 18,
-                      padding: 0,
-                      border: 'none',
-                      borderRadius: 9,
-                      background: 'rgba(0, 0, 0, 0.65)',
-                      color: '#fff',
-                      fontSize: 12,
-                      lineHeight: '18px',
-                      cursor: 'pointer',
-                    }}
                   >
                     ×
                   </button>
@@ -733,15 +651,8 @@ export default function App() {
               }
             }}
           />
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginTop: 8,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="a2ui-composer-toolbar">
+            <div className="a2ui-composer-left">
               {!chatOnly ? (
                 <Button
                   size="small"
@@ -751,13 +662,13 @@ export default function App() {
                   添加图片
                 </Button>
               ) : null}
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              <span className="a2ui-hint">
                 {isStreaming
                   ? chatOnly
                     ? '对话中…'
                     : `生成中… 已接收 ${streamedChars} 字符`
                   : 'Enter 发送'}
-              </Typography.Text>
+              </span>
             </div>
             <Button
               type="primary"
@@ -771,39 +682,20 @@ export default function App() {
         </div>
       </aside>
 
-      {/* 右侧：渲染预览 + A2UI JSON，占剩余 70% */}
-      <section
-        style={{
-          flex: 1,
-          minWidth: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          padding: 24,
-          boxSizing: 'border-box',
-          gap: 12,
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
+      {/* 右侧：渲染预览 + 可折叠的 A2UI 协议 */}
+      <section className="a2ui-workspace">
+        <div className="a2ui-workspace-head">
           <div>
-            <Typography.Title level={4} style={{ margin: 0 }}>
-              {showJson ? '页面预览与 JSON' : '页面预览'}
-            </Typography.Title>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <h2>页面预览</h2>
+            <p>
               {chatOnly
                 ? '仅模型对话模式，暂不生成 UI'
                 : showJson
-                  ? '左侧为渲染结果，右侧为 A2UI 协议 JSON'
-                  : '已隐藏 JSON 代码，仅显示渲染结果'}
-            </Typography.Text>
+                  ? '协议面板已展开，收起后只看渲染结果'
+                  : '协议默认收起，点击底部「查看协议」展开'}
+            </p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="a2ui-head-actions">
             {chatOnly ? <Tag color="blue">模型对话测试</Tag> : null}
             {chatOnly && isStreaming ? (
               <Tag color="processing">流式对话中</Tag>
@@ -814,151 +706,87 @@ export default function App() {
             {!chatOnly && !isStreaming && protocolCount > 0 ? (
               <Tag color="success">已完成</Tag>
             ) : null}
-            {!chatOnly && protocolCount > 0 ? (
-              <Tag>{protocolCount} 条消息</Tag>
-            ) : null}
-            {!chatOnly ? (
-              <Button size="small" onClick={() => setShowJson((value) => !value)}>
-                {showJson ? '隐藏' : '显示'}
-              </Button>
-            ) : null}
-            {!chatOnly ? (
-              <Button
-                size="small"
-                onClick={() => void copyJson()}
-                disabled={!protocolJson}
-              >
-                复制 JSON
-              </Button>
-            ) : null}
           </div>
         </div>
 
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 12 }}>
-          {chatOnly ? (
-            <div
-              style={{
-                flex: 1,
-                display: 'flex',
-                background: '#fff',
-                border: '1px solid #f0f0f0',
-                borderRadius: 8,
-              }}
-            >
-              <div style={{ margin: 'auto' }}>
-                <Empty description="「仅测试模型对话」已开启，右侧不生成 UI" />
+        {chatOnly ? (
+          <div className="a2ui-card a2ui-empty-panel">
+            <Empty description="「仅测试模型对话」已开启，右侧不生成 UI" />
+          </div>
+        ) : (
+          <>
+            <div className="a2ui-card a2ui-panel">
+              <div className="a2ui-panel-head">
+                <span className="a2ui-panel-title">预览</span>
+                <span className="a2ui-hint">Ctrl / ⌘ + 点击可多选组件</span>
+              </div>
+              <div
+                ref={previewRef}
+                className="a2ui-preview"
+                onClick={handlePreviewClick}
+              >
+                {renderedTree ? (
+                  <A2uiSurface styles={activeSurface?.styles}>
+                    {renderedTree.vnode}
+                  </A2uiSurface>
+                ) : (
+                  <div className="a2ui-preview-empty">
+                    <Empty description="生成过程中会逐步出现组件" />
+                  </div>
+                )}
               </div>
             </div>
-          ) : (
-            <>
-              {/* 渲染预览 */}
-              <div
-                style={{
-                  flex: 1.1,
-                  minWidth: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  background: '#fff',
-                  border: '1px solid #f0f0f0',
-                  borderRadius: 8,
-                  overflow: 'hidden',
-                }}
-              >
-                <div
-                  style={{
-                    padding: '8px 12px',
-                    borderBottom: '1px solid #f0f0f0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontSize: 12,
-                    color: '#595959',
-                  }}
-                >
-                  <span>预览</span>
-                  <span style={{ color: '#bfbfbf' }}>
-                    Ctrl / ⌘ + 点击可多选
-                  </span>
-                </div>
-                <div
-                  ref={previewRef}
-                  className="a2ui-preview"
-                  onClick={handlePreviewClick}
-                  style={{
-                    flex: 1,
-                    minHeight: 0,
-                    display: 'flex',
-                    overflow: 'auto',
-                    padding: 24,
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  {renderedTree ? (
-                    <A2uiSurface styles={activeSurface?.styles}>
-                      {renderedTree.vnode}
-                    </A2uiSurface>
-                  ) : (
-                    <div style={{ margin: 'auto' }}>
-                      <Empty description="生成过程中会逐步出现组件" />
-                    </div>
-                  )}
-                </div>
-              </div>
 
-              {/* A2UI JSON */}
+            <div
+              className={`a2ui-card a2ui-protocol${showJson ? ' is-open' : ''}`}
+            >
+              <button
+                type="button"
+                className="a2ui-protocol-toggle"
+                aria-expanded={showJson}
+                onClick={() => setShowJson((value) => !value)}
+              >
+                <span className="a2ui-protocol-label">
+                  <span className={`a2ui-chevron${showJson ? ' is-open' : ''}`}>
+                    ▶
+                  </span>
+                  A2UI 协议
+                  <span className="a2ui-protocol-meta">
+                    {protocolCount} 条消息
+                  </span>
+                </span>
+                <span className="a2ui-protocol-action">
+                  {showJson ? '收起' : '点击查看'}
+                </span>
+              </button>
+
               {showJson ? (
-                <div
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    background: '#0f172a',
-                    borderRadius: 8,
-                    overflow: 'hidden',
-                  }}
-                >
-                  <div
-                    style={{
-                      padding: '8px 12px',
-                      borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      fontSize: 12,
-                      color: '#94a3b8',
-                    }}
-                  >
-                    <span>A2UI JSON</span>
-                    <span>{protocolCount} 条消息</span>
+                <div className="a2ui-code-wrap">
+                  <div className="a2ui-code-head">
+                    <span>JSON</span>
+                    <Button
+                      size="small"
+                      type="text"
+                      style={{ color: '#93c5fd', fontSize: 12 }}
+                      onClick={() => void copyJson()}
+                      disabled={!protocolJson}
+                    >
+                      复制 JSON
+                    </Button>
                   </div>
-                  <pre
-                    ref={codeRef}
-                    style={{
-                      flex: 1,
-                      minHeight: 0,
-                      margin: 0,
-                      padding: 16,
-                      overflow: 'auto',
-                      color: '#e2e8f0',
-                      fontSize: 12,
-                      lineHeight: 1.7,
-                      whiteSpace: 'pre-wrap',
-                      wordBreak: 'break-word',
-                    }}
-                  >
+                  <pre ref={codeRef} className="a2ui-code">
                     {protocolJson || '等待生成…'}
                   </pre>
                 </div>
               ) : null}
-            </>
-          )}
-        </div>
+            </div>
+          </>
+        )}
 
         {feedback ? (
-          <Typography.Text type={feedback.type}>
+          <div className={`a2ui-feedback is-${feedback.type}`}>
             {feedback.text}
-          </Typography.Text>
+          </div>
         ) : null}
       </section>
     </main>
@@ -967,53 +795,21 @@ export default function App() {
 
 function ChatBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === 'user';
+  const isError = message.status === 'error';
+  const bubbleClass = isUser
+    ? 'a2ui-bubble is-user'
+    : `a2ui-bubble is-agent${isError ? ' is-error' : ''}`;
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: isUser ? 'flex-end' : 'flex-start',
-      }}
-    >
-      <div
-        style={{
-          maxWidth: '85%',
-          padding: '10px 12px',
-          borderRadius: 12,
-          border: isUser ? 'none' : '1px solid #f0f0f0',
-          background: isUser ? '#1677ff' : '#fff',
-          color:
-            message.status === 'error'
-              ? '#cf1322'
-              : isUser
-                ? '#fff'
-                : 'rgba(0, 0, 0, 0.88)',
-          fontSize: 14,
-          lineHeight: 1.6,
-          whiteSpace: 'pre-wrap',
-          wordBreak: 'break-word',
-        }}
-      >
+    <div className={`a2ui-bubble-row${isUser ? ' is-user' : ''}`}>
+      <div className={bubbleClass}>
         {message.images?.length ? (
-          <div
-            style={{
-              display: 'flex',
-              gap: 6,
-              marginBottom: 6,
-              flexWrap: 'wrap',
-            }}
-          >
+          <div className="a2ui-bubble-images">
             {message.images.map((src, index) => (
               <img
                 key={`${index}-${src.slice(0, 24)}`}
                 src={src}
                 alt={`附件 ${index + 1}`}
-                style={{
-                  width: 72,
-                  height: 72,
-                  objectFit: 'cover',
-                  borderRadius: 6,
-                }}
               />
             ))}
           </div>
